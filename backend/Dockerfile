@@ -1,4 +1,4 @@
-﻿FROM python:3.12-slim
+FROM python:3.12-slim
 
 WORKDIR /app
 
@@ -15,10 +15,24 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY backend ./backend
 
 # Create persistent application directories
-RUN mkdir -p /app/chroma_db /app/documents /app/projects
+RUN mkdir -p /app/chroma_db /app/documents /app/projects /app/data
+
+# Create non-root application user for unprivileged execution
+RUN groupadd -g 10001 appuser && \
+    useradd -u 10001 -g appuser -m -s /bin/bash appuser && \
+    chown -R appuser:appuser /app
+
+# Switch to non-root user
+USER appuser
+
+# Set runtime environment
+ENV PYTHONPATH=/app \
+    PYTHONUNBUFFERED=1
 
 # Backend port
 EXPOSE 8000
 
 # Start FastAPI
-CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# --proxy-headers: trust Caddy's X-Forwarded-For / X-Forwarded-Proto (the backend port is not public),
+# so login lockouts see the real client IP and session cookies are Secure over HTTPS.
+CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]

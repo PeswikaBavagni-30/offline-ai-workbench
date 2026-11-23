@@ -10,7 +10,7 @@ def test_generate_traceability_validation():
     assert response.status_code == 422
 
 
-@patch("backend.main.chat")
+@patch("backend.ai.chat")
 def test_generate_traceability_valid_payload(mock_chat):
     mock_msg = MagicMock()
     mock_msg.content = "| REQ-001 | Add | add() | test_add() | Covered |"

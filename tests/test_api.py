@@ -31,7 +31,7 @@ def test_git_status_non_repo():
 def test_run_full_analysis_endpoint():
     from unittest.mock import patch, MagicMock
 
-    with patch("backend.main.chat") as mock_chat:
+    with patch("backend.ai.chat") as mock_chat:
         mock_msg = MagicMock()
         mock_msg.content = "Analysis & Documentation generated successfully."
         mock_chat.return_value.message = mock_msg
@@ -53,4 +53,16 @@ def test_run_full_analysis_endpoint():
         assert report["coverage_percent"] == 100
         assert "documentation_generated" in report
         assert "security_check" in data
+
+
+def test_health_endpoint():
+    response = client.get("/health")
+    assert response.status_code == 200
+    data = response.json()
+    assert "status" in data
+    assert "backend" in data
+    assert data["backend"] == "running"
+    assert "ollama" in data
+    assert "security" in data
+
 

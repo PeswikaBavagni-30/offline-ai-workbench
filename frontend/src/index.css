@@ -1,83 +1,162 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
-
+/* Design tokens. No web fonts are loaded: the app must work fully offline,
+   so we use the best locally installed UI and monospace fonts. */
 :root {
-  --bg-app: #000000;
-  --bg-sidebar: #09090b;
-  --bg-workspace: #040405;
-  --bg-card: #0e0e11;
-  --bg-card-hover: #161619;
-  --bg-input: #0a0a0c;
-  
-  --border-subtle: #1f1f23;
-  --border-muted: #2c2c32;
-  --border-bright: #45454f;
+  --bg: #07090f;
+  --bg-elev: #0b0e16;
+  --surface: #10141f;
+  --surface-2: #151a28;
+  --surface-3: #1b2133;
+  --border: #1d2434;
+  --border-strong: #2a3349;
 
-  --text-primary: #ffffff;
-  --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
-  
-  --accent-primary: #ffffff;
-  --accent-hover: #e4e4e7;
-  --accent-glow: rgba(255, 255, 255, 0.15);
-  --accent-subtle: rgba(255, 255, 255, 0.08);
-  
-  --color-success: #ffffff;
-  --color-warning: #a1a1aa;
-  --color-danger: #ffffff;
-  --color-info: #d4d4d8;
-  
-  --sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --mono: 'JetBrains Mono', Consolas, monospace;
+  --text: #e8ecf6;
+  --text-2: #a3acc2;
+  --text-3: #6b7592;
+
+  --accent-1: #8b5cf6;
+  --accent-2: #22d3ee;
+  --accent: #a78bfa;
+  --accent-soft: rgba(139, 92, 246, 0.14);
+  --gradient: linear-gradient(135deg, var(--accent-1) 0%, #6366f1 45%, var(--accent-2) 100%);
+
+  --success: #34d399;
+  --success-soft: rgba(52, 211, 153, 0.12);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.12);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.12);
+  --info: #60a5fa;
+  --info-soft: rgba(96, 165, 250, 0.12);
+
+  --radius-lg: 16px;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 10px 30px -12px rgba(0, 0, 0, 0.6);
+  --ring: 0 0 0 3px rgba(139, 92, 246, 0.35);
+
+  --sans: "Inter", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "SF Pro Text", Roboto, Ubuntu,
+    sans-serif;
+  --mono: "JetBrains Mono", "Cascadia Code", "Fira Code", "SF Mono", ui-monospace, Consolas, monospace;
 
   font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
   color-scheme: dark;
-  color: var(--text-primary);
-  background-color: var(--bg-app);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
-html, body {
-  margin: 0;
-  padding: 0;
-  width: 100%;
-  min-height: 100vh;
-  background-color: var(--bg-app);
-  color: var(--text-primary);
-  overflow-x: hidden;
-}
-
+html,
+body,
 #root {
-  width: 100%;
-  min-height: 100vh;
   margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  text-align: left;
+  height: 100%;
 }
 
-/* Sleek monochrome scrollbar */
+body {
+  background:
+    radial-gradient(900px 500px at 15% -10%, rgba(139, 92, 246, 0.12), transparent 60%),
+    radial-gradient(800px 500px at 100% 0%, rgba(34, 211, 238, 0.07), transparent 60%),
+    var(--bg);
+  overflow: hidden;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+input,
+textarea,
+select {
+  width: 100%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  outline: none;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    background 0.15s;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-3);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--accent-1);
+  box-shadow: var(--ring);
+  background: var(--surface-3);
+}
+
+textarea {
+  resize: vertical;
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 0.92em;
+}
+
+::selection {
+  background: rgba(139, 92, 246, 0.35);
+}
+
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--bg-app);
+  width: 10px;
+  height: 10px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--border-muted);
-  border-radius: 3px;
+  background: #232a3d;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--border-bright);
+  background: #2f3851;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
 }

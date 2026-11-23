@@ -1,16 +1,24 @@
-﻿services:
+services:
 
   # ============================================================
-  # OLLAMA
+  # CADDY REVERSE PROXY (HTTPS & HTTP)
   # ============================================================
-  ollama:
-    image: ollama/ollama:latest
-    container_name: offline-ai-ollama
+  caddy:
+    image: caddy:alpine
+    container_name: offline-ai-caddy
     restart: unless-stopped
     ports:
-      - "11434:11434"
+      - "80:80"
+      - "443:443"
     volumes:
-      - ollama_data:/root/.ollama
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+      # Build the frontend first (cd frontend && VITE_API_URL=/api npm run build).
+      - ./frontend/dist:/srv/frontend:ro
+    depends_on:
+      backend:
+        condition: service_healthy
 
   # ============================================================
   # FASTAPI BACKEND
@@ -23,22 +31,144 @@
     restart: unless-stopped
 
     depends_on:
-      - ollama
+      ollama:
+        condition: service_healthy
+      runner:
+        condition: service_healthy
 
+    networks:
+      - default
+      - sandbox
+
+    # Only reachable from this machine; the public entry point is Caddy (80/443).
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
 
     environment:
       OLLAMA_HOST: http://ollama:11434
-      ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      API_KEY: ${API_KEY:-}
+      ENABLE_CODE_EXECUTION: ${ENABLE_CODE_EXECUTION:-true}
+      CHROMA_PATH: /app/chroma_db
+      DATA_DIR: /app/data
+      # Every code run goes to the isolated runner container below.
+      SANDBOX_URL: http://runner:8080
+      SANDBOX_TOKEN: ${SANDBOX_TOKEN:?Set SANDBOX_TOKEN in .env (see .env.example)}
+      # "accounts" = users must sign in; projects can be shared. "none" = single user.
+      AUTH_MODE: ${AUTH_MODE:-accounts}
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
+      # Session cookie: "lax" when Caddy serves the frontend (default); "none" + HTTPS for
+      # a frontend on another site (e.g. Vercel).
+      COOKIE_SAMESITE: ${COOKIE_SAMESITE:-lax}
+      AI_REQUESTS_PER_HOUR: ${AI_REQUESTS_PER_HOUR:-200}
+      RUNS_PER_MINUTE: ${RUNS_PER_MINUTE:-30}
+      LLM_CONCURRENCY: ${LLM_CONCURRENCY:-2}
 
     volumes:
       - chroma_data:/app/chroma_db
       - documents_data:/app/documents
       - projects_data:/app/projects
+      - app_data:/app/data
+
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 256        # stops fork bombs from exhausting the host
+    mem_limit: 3g
+
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  # ============================================================
+  # CODE SANDBOX (runs all user/AI code; no internet, no secrets)
+  # ============================================================
+  # Hardening: separate container, internal-only network (no internet), read-only
+  # root filesystem, tmpfs work dir, non-root user, no Linux capabilities,
+  # pids/memory/CPU limits. For a user-space kernel, install gVisor on the host
+  # and set SANDBOX_RUNTIME=runsc in .env (see DEPLOYMENT.md, section 14).
+  runner:
+    build:
+      context: .
+      dockerfile: sandbox_runner/Dockerfile
+    container_name: offline-ai-runner
+    restart: unless-stopped
+    runtime: ${SANDBOX_RUNTIME:-runc}
+    environment:
+      SANDBOX_TOKEN: ${SANDBOX_TOKEN:?Set SANDBOX_TOKEN in .env (see .env.example)}
+      SANDBOX_MAX_PARALLEL: ${SANDBOX_MAX_PARALLEL:-4}
+    networks:
+      - sandbox
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 128
+    mem_limit: 1g
+    cpus: 2
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, urllib.request; urllib.request.urlopen(urllib.request.Request('http://localhost:8080/health', headers={'X-Sandbox-Token': os.environ['SANDBOX_TOKEN']}))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # ============================================================
+  # OLLAMA (INTERNAL SERVICE - NOT EXPOSED TO PUBLIC INTERNET)
+  # ============================================================
+  ollama:
+    image: ollama/ollama:latest
+    container_name: offline-ai-ollama
+    restart: unless-stopped
+    expose:
+      - "11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ============================================================
+  # OLLAMA MODEL INITIALIZER (ONE-SHOT MODEL PULLER)
+  # ============================================================
+  model-puller:
+    image: ollama/ollama:latest
+    container_name: offline-ai-model-puller
+    restart: "no"
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["/bin/sh", "-c"]
+    command: >
+      "echo 'Checking and pulling required Ollama models...' &&
+       ollama pull nomic-embed-text &&
+       ollama pull qwen3:4b &&
+       ollama pull qwen2.5-coder:7b &&
+       echo 'All models initialized successfully.'"
+
+networks:
+  default: {}
+  # internal: true = containers on this network cannot reach the internet.
+  sandbox:
+    internal: true
 
 volumes:
+  app_data:
   ollama_data:
   chroma_data:
   documents_data:
   projects_data:
+  caddy_data:
+  caddy_config:

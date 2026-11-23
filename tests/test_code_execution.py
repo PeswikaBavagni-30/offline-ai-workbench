@@ -47,3 +47,27 @@ def test_run_code_output_limit():
     data = response.json()
     assert len(data["output"]) <= 12000
     assert "... [Output truncated: maximum limit exceeded]" in data["output"]
+
+
+def test_run_code_network_block():
+    payload = {
+        "code": "import socket\ns = socket.socket()"
+    }
+    response = client.post("/run-code", json=payload)
+    assert response.status_code == 200
+    data = response.json()
+    assert data.get("security_blocked") is True
+    assert "Security Warning" in data["error"]
+
+
+def test_run_tests_security_block():
+    payload = {
+        "code": "def hello():\n    return 'safe'",
+        "tests": "import subprocess\ndef test_sub():\n    subprocess.run(['ls'])"
+    }
+    response = client.post("/run-tests", json=payload)
+    assert response.status_code == 200
+    data = response.json()
+    assert data.get("security_blocked") is True
+    assert "Security Warning" in data["error"]
+

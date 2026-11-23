@@ -1,0 +1,40 @@
+{
+    # Global options
+}
+
+# Serves the web app AND the API from one site:
+#   https://your-host/        -> the built frontend (frontend/dist, mounted into the container)
+#   https://your-host/api/... -> the FastAPI backend ("/api" is stripped)
+# One site means the HttpOnly session cookie can use SameSite=Lax and no CORS is needed.
+#
+# For HTTP access by IP, :80 is used. With a domain, replace ":80" by the domain
+# (e.g. "workbench.example.com"): Caddy then gets Let's Encrypt certificates automatically,
+# and the backend marks session cookies Secure because the request is HTTPS.
+
+:80 {
+    handle_path /api/* {
+        reverse_proxy backend:8000 {
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+            # Stream AI output and Auto Build progress immediately.
+            flush_interval -1
+        }
+    }
+
+    handle {
+        root * /srv/frontend
+        try_files {path} /index.html
+        file_server
+    }
+
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        # Everything the app needs is served from this site (no CDNs, no web fonts).
+        Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+    }
+
+    encode zstd gzip
+}

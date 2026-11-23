@@ -10,7 +10,7 @@ def test_debug_code_validation():
     assert response.status_code == 422
 
 
-@patch("backend.main.chat")
+@patch("backend.ai.chat")
 def test_debug_code_valid_payload(mock_chat):
     mock_msg = MagicMock()
     mock_msg.content = "BUG: Division by zero\nCAUSE: b is 0\nFIX: Check b != 0\nEXPLANATION: Added check"

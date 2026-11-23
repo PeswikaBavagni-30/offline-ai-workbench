@@ -1,16 +1,14 @@
-﻿import os
-from ollama import Client
+from backend.config import EMBED_MODEL
+from backend.llm import ollama_client
 
 
-OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")
+def create_embedding(text: str) -> list[float]:
+    return create_embeddings([text])[0]
 
-client = Client(host=OLLAMA_HOST)
 
-
-def create_embedding(text):
-    response = client.embeddings(
-        model="nomic-embed-text",
-        prompt=text
-    )
-
-    return response["embedding"]
+def create_embeddings(texts: list[str]) -> list[list[float]]:
+    """Embed many texts in one request to the local embedding model."""
+    if not texts:
+        return []
+    response = ollama_client.embed(model=EMBED_MODEL, input=texts)
+    return [list(vector) for vector in response["embeddings"]]
