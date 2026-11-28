@@ -74,6 +74,7 @@ export function TopBar() {
           loading={fullAnalysisRunning}
           disabled={!hasCode(ws)}
           className="full-analysis-btn-top"
+          title="Review security, quality, tests and requirement coverage in one go"
         >
           {fullAnalysisRunning ? "Analyzing…" : "Full Analysis"}
         </Button>

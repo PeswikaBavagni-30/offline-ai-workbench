@@ -31,6 +31,7 @@ import {
 } from "./types";
 import { AutoBuildView } from "./views/AutoBuildView";
 import { CodeView } from "./views/CodeView";
+import { HomeView } from "./views/HomeView";
 import { DebugView } from "./views/DebugView";
 import { GitView } from "./views/GitView";
 import { QualityView } from "./views/QualityView";
@@ -39,6 +40,7 @@ import { RequirementsView } from "./views/RequirementsView";
 import { TestsView } from "./views/TestsView";
 
 const VIEWS: Record<ViewId, () => React.JSX.Element> = {
+  home: HomeView,
   build: AutoBuildView,
   code: CodeView,
   tests: TestsView,
@@ -72,7 +74,7 @@ type AuthState = "checking" | "signed-out" | "ready";
 
 export default function App() {
   const [ws, setWs] = useState<Workspace>(EMPTY_WORKSPACE);
-  const [view, setView] = useState<ViewId>("build");
+  const [view, setView] = useState<ViewId>("home");
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [pending, setPending] = useState<PendingChange | null>(null);
   const [health, setHealth] = useState<Health>(INITIAL_HEALTH);

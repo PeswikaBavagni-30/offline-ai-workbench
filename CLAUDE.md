@@ -108,8 +108,11 @@ Main problems found in the review:
 - **Whole-document extraction** (up to `EXTRACT_MAX_CHARS`, skipping sections without requirement
   language) with live progress, and **per-user quotas** for AI requests and code runs.
 
+### Phase 4: onboarding and UI polish
+- **Beginner-friendly UI:** a Getting started page (`views/HomeView.tsx`, the default view) with 3 steps and a "Try an example" button; the sidebar follows the workflow (1 Describe, 2 Build, 3 Review) with a one-line hint per page; dark theme with a green accent, sans-serif text and monospace only for code.
+
 ### Current status (keep this up to date)
-- **Tests:** 132 backend tests pass, and the frontend lints and builds cleanly.
+- **Tests:** 132 backend tests pass (`test_javascript_run_and_tests` fails on Windows with local Node), and the frontend lints and builds cleanly.
 - **Verified in a browser:**
   - against a **scripted fake LLM**, through real Caddy (CSP active, no violations)
   - with the real sandbox container image

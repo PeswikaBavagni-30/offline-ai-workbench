@@ -6,6 +6,7 @@ import {
   FlaskConical,
   FolderOpen,
   GitBranch,
+  Home,
   Plus,
   Share2,
   ShieldCheck,
@@ -19,28 +20,35 @@ import { useWorkbench } from "../lib/workbench";
 import type { ViewId } from "../types";
 import { IconButton } from "./ui";
 
-type NavItem = { id: ViewId; label: string; icon: LucideIcon; navId: string };
+type NavItem = { id: ViewId; label: string; hint: string; icon: LucideIcon; navId: string };
 
+// Ordered like the real workflow so new users can follow it top to bottom.
 const GROUPS: { title: string; items: NavItem[] }[] = [
   {
-    title: "Build",
+    title: "",
+    items: [{ id: "home", label: "Getting started", hint: "What this app does", icon: Home, navId: "nav-tab-home" }],
+  },
+  {
+    title: "1 · Describe",
     items: [
-      { id: "build", label: "Auto Build", icon: Sparkles, navId: "nav-tab-build" },
-      { id: "code", label: "Code Studio", icon: Code2, navId: "nav-tab-code" },
-      { id: "tests", label: "Tests", icon: FlaskConical, navId: "nav-tab-tests" },
-      { id: "debugger", label: "AI Debugger", icon: Bug, navId: "nav-tab-debugger" },
+      { id: "requirements", label: "Requirements", hint: "Upload or write what to build", icon: FileText, navId: "nav-tab-srs" },
     ],
   },
   {
-    title: "Specify",
-    items: [{ id: "requirements", label: "Requirements & SRS", icon: FileText, navId: "nav-tab-srs" }],
+    title: "2 · Build",
+    items: [
+      { id: "build", label: "Auto Build", hint: "AI writes, tests and fixes", icon: Sparkles, navId: "nav-tab-build" },
+      { id: "code", label: "Code Studio", hint: "Edit files, ask AI for changes", icon: Code2, navId: "nav-tab-code" },
+      { id: "tests", label: "Tests", hint: "Run and generate tests", icon: FlaskConical, navId: "nav-tab-tests" },
+      { id: "debugger", label: "AI Debugger", hint: "Explain and fix errors", icon: Bug, navId: "nav-tab-debugger" },
+    ],
   },
   {
-    title: "Review",
+    title: "3 · Review",
     items: [
-      { id: "quality", label: "Quality & Docs", icon: ShieldCheck, navId: "nav-tab-analysis" },
-      { id: "git", label: "Version Control", icon: GitBranch, navId: "nav-tab-git" },
-      { id: "report", label: "Project Report", icon: FileBarChart, navId: "nav-tab-report" },
+      { id: "quality", label: "Quality & Docs", hint: "Security review, documentation", icon: ShieldCheck, navId: "nav-tab-analysis" },
+      { id: "report", label: "Project Report", hint: "Scores and export", icon: FileBarChart, navId: "nav-tab-report" },
+      { id: "git", label: "Version Control", hint: "Save snapshots with Git", icon: GitBranch, navId: "nav-tab-git" },
     ],
   },
 ];
@@ -94,29 +102,33 @@ export function Sidebar() {
 
   return (
     <aside className="sidebar">
-      <div className="brand">
+      <button className="brand" onClick={() => goTo("home")} title="Getting started">
         <div className="brand-logo">
           <Zap size={18} />
         </div>
         <div>
           <div className="brand-title">Offline AI Workbench</div>
-          <div className="brand-subtitle">Private, local AI dev suite</div>
+          <div className="brand-subtitle">Your private AI coding assistant</div>
         </div>
-      </div>
+      </button>
 
       <nav className="nav" aria-label="Workbench sections">
         {GROUPS.map((group) => (
           <div className="nav-group" key={group.title}>
-            <div className="nav-group-title">{group.title}</div>
-            {group.items.map(({ id, label, icon: Icon, navId }) => (
+            {group.title && <div className="nav-group-title">{group.title}</div>}
+            {group.items.map(({ id, label, hint, icon: Icon, navId }) => (
               <button
                 key={id}
                 id={navId}
                 className={`nav-item ${view === id ? "active" : ""}`}
                 onClick={() => goTo(id)}
+                title={hint}
               >
                 <Icon size={17} />
-                <span>{label}</span>
+                <span className="nav-text">
+                  <span className="nav-label">{label}</span>
+                  <span className="nav-hint">{hint}</span>
+                </span>
                 {badgeFor(id)}
               </button>
             ))}
